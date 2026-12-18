@@ -7,7 +7,7 @@ import './ContactSection.css'
 // Ultima sezione della Home: domanda a sinistra, bottone "Contattaci" a destra
 export default function ContactSection() {
   return (
-    <Section id="contatti" tone="alt" centered={false} className="contact" aria-labelledby="contatti-title">
+    <Section id="contatti" centered={false} className="contact" aria-labelledby="contatti-title">
       <div className="container contact__row">
         <Reveal as="h2" id="contatti-title" className="contact__title">
           Hai qualche idea, qualche progetto da proporre o ti piacerebbe fare qualcosa insieme?

@@ -5,9 +5,16 @@
 //   più vicino al centro: al centro la palla ingrandisce, verso il bordo comprime; sul bordo
 //   mostra ancora il contenuto di dentro, quindi il bordo "stacca" come in una palla vera.
 //   Fuori dalla palla è trasparente (nessuno spostamento).
-// rim: maschere del bordo visibile. Rosso = linea sottile sul bordo, più marcata dal lato in
-//   ombra (in basso a destra); verde = riflesso di luce in alto a sinistra, che sborda un po'
-//   fuori dalla palla. I colori li decide il CSS (GlassLens.css).
+// rim: quanto è marcato il contorno, di più dal lato in ombra (in basso a destra), in grigio
+//   (bianco = pieno). La linea vera la disegna il filtro sul bordo della palla deformata
+//   (GlassLens.jsx).
+// shine: riflesso di luce in alto a sinistra, che sborda un po' fuori dalla palla, nella
+//   trasparenza (bianco opaco = pieno).
+// I colori li decide il CSS (GlassLens.css). Contorno e riflesso stanno in due immagini, e
+// senza colori puri: alcuni browser (Brave, Chrome meno recenti) convertono i colori delle
+// immagini a quelli dello schermo e una parte del rosso passa nel verde. Con il riflesso nel
+// verde della stessa immagine del contorno compariva su tutta la lente, come un quadrato
+// grigio. Il grigio resta grigio e la trasparenza non viene convertita.
 
 // Ingrandimento al centro = 1 / CENTER_ZOOM (0.45 → circa 2,2 volte)
 const CENTER_ZOOM = 0.45
@@ -25,8 +32,9 @@ function sampledRadius(t) {
 
 const gauss = (x, center, width) => Math.exp(-(((x - center) / width) ** 2))
 
-export function createLensImages(radius) {
-  const half = Math.ceil(radius * IMAGE_RATIO)
+// half: metà del lato delle immagini (almeno radius * IMAGE_RATIO). Più grandi della palla
+// quando devono riempire tutta la lente: attorno alla palla restano trasparenti.
+export function createLensImages(radius, half = Math.ceil(radius * IMAGE_RATIO)) {
   const size = half * 2
 
   // "scale" da dare a feDisplacementMap a palla piena: il doppio dello spostamento massimo,
@@ -37,6 +45,7 @@ export function createLensImages(radius) {
 
   const map = new ImageData(size, size)
   const rim = new ImageData(size, size)
+  const shine = new ImageData(size, size)
 
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
@@ -56,15 +65,16 @@ export function createLensImages(radius) {
 
       const towardLight = Math.max(0, Math.cos(angle - LIGHT_ANGLE))
       const shadowSide = (1 - Math.cos(angle - LIGHT_ANGLE)) / 2
-      const edge = gauss(t, 0.985, 0.022) * (0.3 + 0.7 * shadowSide)
-      const shine = towardLight ** 3 * (0.9 * gauss(t, 0.88, 0.07) + 0.55 * gauss(t, 1.05, 0.07))
-      rim.data[index] = Math.round(255 * edge)
-      rim.data[index + 1] = Math.round(255 * Math.min(1, shine))
-      rim.data[index + 3] = 255
+      // Solo per direzione, uguale a ogni distanza: deformata dal rumore resta liscia
+      const edge = Math.round(255 * (0.55 + 0.45 * shadowSide))
+      rim.data.set([edge, edge, edge, 255], index)
+
+      const light = towardLight ** 3 * (0.9 * gauss(t, 0.88, 0.07) + 0.55 * gauss(t, 1.05, 0.07))
+      shine.data.set([255, 255, 255, Math.round(255 * Math.min(1, light))], index)
     }
   }
 
-  return { map: toDataUrl(map), rim: toDataUrl(rim), scale, size }
+  return { map: toDataUrl(map), rim: toDataUrl(rim), shine: toDataUrl(shine), scale, size }
 }
 
 function toDataUrl(imageData) {

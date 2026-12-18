@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { createLensImages, IMAGE_RATIO } from './lensMap.js'
+import { createTextImage } from './textImage.js'
 import './GlassLens.css'
 
 // Raggio della palla rispetto alla dimensione del testo (0.9 → diametro di 1,8 volte il font)
@@ -27,41 +28,64 @@ const CHANNELS = [
   { name: 'b', shift: 0.1, matrix: '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0' },
 ]
 
-// Maschere del bordo (immagine rim): l'opacità viene dal rosso (linea) o dal verde (riflesso),
-// moltiplicata per quanto è visibile la palla
-const maskFromRed = (strength) => `0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  ${strength} 0 0 0 0`
-const maskFromGreen = (strength) => `0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 ${strength} 0 0 0`
+// Maschere, moltiplicate per quanto è visibile la palla: dal grigio (contorno, immagine rim)
+// o dalla trasparenza (riflesso, immagine shine; palla, dalla mappa: dentro si vede, fuori no)
+const maskFromGrey = (strength) => `0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  ${strength} 0 0 0 0`
+const maskFromAlpha = (strength) => `0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 ${strength} 0`
 
-// Spazio attorno al testo dove la palla può arrivare (immagine, deformazione e ondeggiamento)
-const stagePadding = (radius) => Math.ceil(radius * (IMAGE_RATIO + WOBBLE + WOBBLE_DRIFT))
+// Contorno: il filtro ammorbidisce di EDGE_SOFTNESS pixel il bordo della palla deformata
+// (sull'orlo l'opacità scende da 1 dentro a 0 fuori) e tiene solo la fascia attorno a metà
+// discesa (CONTOUR_TABLE, picco a 0.5): una linea sottile, liscia, esattamente sul bordo.
+// Più morbido = linea più liscia ma meno nitida.
+const EDGE_SOFTNESS = 2.5
+const CONTOUR_TABLE = '0 0 0 0 0.5 1 0.5 0 0 0 0'
+
+// Metà del lato della lente: palla con riflesso, deformazione del bordo e ondeggiamento
+const lensHalf = (radius) => Math.ceil(radius * (IMAGE_RATIO + WOBBLE + WOBBLE_DRIFT))
 
 // Palla di vetro che segue il mouse quando passa sopra il testo: le lettere sotto si
-// ingrandiscono e si piegano, il bordo è irregolare, ondeggia e si vede (linea sottile e
-// riflesso di luce). Solo distorsione, nessuna sfocatura.
-// Filtro SVG applicato al testo stesso, nessuna libreria.
+// ingrandiscono e si piegano, il bordo è irregolare, ondeggia e si vede (contorno sottile e
+// riflesso di luce). Solo distorsione, nessuna sfocatura. Filtro SVG, nessuna libreria.
+//
+// La palla è una "lente": un quadrato che si sposta sopra la scritta, col filtro solo sulla
+// lente. Il filtro mostra soltanto la palla (contorno e riflesso compresi): attorno, nel resto
+// del quadrato, è trasparente e si vede la scritta vera. Dentro la lente il testo è una sua
+// immagine di sfondo (textImage.js), non una copia in HTML. Due accorgimenti per Safari, e
+// quindi per ogni browser su iPhone:
+// - la lente non ha elementi dentro: Safari allarga l'area del filtro fino a comprendere
+//   tutto quello che contiene (anche ciò che è nascosto), quindi una copia del testo, larga
+//   quanto la scritta, gli faceva disegnare la palla stirata, spostata e tagliata dal quadrato;
+// - nessun passaggio del filtro ha riquadri (x/y/width/height): Safari li misura
+//   dall'angolo della pagina invece che dall'elemento e tagliano la palla.
+//
 // Senza mouse (cellulare, tablet) il tocco non la muove: all'apertura la palla passa da sola
 // sopra la scritta.
 export default function GlassLens({ children }) {
   const baseId = useId()
   const stageRef = useRef(null)
   const textRef = useRef(null)
+  const glassRef = useRef(null)
   const filterRef = useRef(null)
   const lensRef = useRef(null)
   const motion = useRef({ x: 0, y: 0, targetX: 0, targetY: 0, strength: 0, target: 0, frame: 0 })
   const sweep = useRef({ timer: 0, frame: 0 })
   const [lens, setLens] = useState(null)
+  const [textImage, setTextImage] = useState(null)
+  const ready = lens !== null
 
-  // Il raggio segue la dimensione del testo, che cambia con la larghezza della finestra
+  // Il raggio e l'immagine del testo seguono la dimensione della scritta, che cambia con la
+  // larghezza della finestra
   useEffect(() => {
     const text = textRef.current
     const observer = new ResizeObserver(() => {
+      setTextImage(createTextImage(text))
       const radius = Math.round(parseFloat(getComputedStyle(text).fontSize) * LENS_SIZE)
-      setLens((current) =>
-        current?.radius === radius
-          ? current
-          : // Chrome costruisce il filtro una volta sola: id nuovo a ogni immagine nuova
-            { radius, id: `${baseId}-${radius}`, ...createLensImages(radius) },
-      )
+      setLens((current) => {
+        if (current?.radius === radius) return current
+        const half = lensHalf(radius)
+        // Chrome costruisce il filtro una volta sola: id nuovo a ogni immagine nuova
+        return { radius, half, id: `${baseId}-${radius}`, ...createLensImages(radius, half) }
+      })
     })
     observer.observe(text)
     return () => observer.disconnect()
@@ -69,6 +93,8 @@ export default function GlassLens({ children }) {
 
   useEffect(() => {
     lensRef.current = lens
+    // Lente nuova (la scritta ha cambiato misura): si ridisegna subito nella posizione attuale
+    if (lens && motion.current.strength > 0) apply(performance.now())
   }, [lens])
 
   useEffect(() => () => cancelAnimationFrame(motion.current.frame), [])
@@ -77,8 +103,10 @@ export default function GlassLens({ children }) {
   // Lo dice il browser con la media query (hover: none): vale per cellulari e tablet, ma non
   // per un tablet con mouse o trackpad, dove la palla segue il cursore come sul computer.
   // Niente passaggio se nel sistema è attivo "riduci movimento".
+  // Parte quando la palla è pronta e non si ferma se poi la palla si rigenera (la scritta
+  // cambia misura): la posizione si ricalcola a ogni fotogramma.
   useEffect(() => {
-    if (!lens || sweep.current.done) return
+    if (!ready || sweep.current.done) return
     if (!window.matchMedia('(hover: none)').matches) return
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
@@ -88,7 +116,7 @@ export default function GlassLens({ children }) {
       const start = performance.now()
       const step = (now) => {
         const [left, right, y] = textLine()
-        const progress = Math.min(1, (now - start) / SWEEP_DURATION)
+        const progress = Math.max(0, Math.min(1, (now - start) / SWEEP_DURATION))
         const eased = progress < 0.5 ? 2 * progress * progress : 1 - (-2 * progress + 2) ** 2 / 2
         moveTo(left + (right - left) * eased, y, progress < 0.85 ? 1 : 0)
         current.frame = progress < 1 ? requestAnimationFrame(step) : 0
@@ -97,7 +125,7 @@ export default function GlassLens({ children }) {
     }, SWEEP_DELAY)
 
     return stopSweep
-  }, [lens])
+  }, [ready])
 
   function stopSweep() {
     const current = sweep.current
@@ -109,42 +137,40 @@ export default function GlassLens({ children }) {
     }
   }
 
-  // Aggiorna il filtro direttamente, senza ridisegnare il componente a ogni fotogramma
+  // Aggiorna lente e filtro direttamente, senza ridisegnare il componente a ogni fotogramma
   function apply(time) {
     const m = motion.current
-    const { radius, id, scale, size } = lensRef.current
+    const glass = glassRef.current
     const filter = filterRef.current
+    if (!lensRef.current || !glass || !filter) return
+
+    // A palla spenta la lente non si disegna: il testo resta identico all'originale
+    const visible = m.strength > 0.001
+    glass.style.visibility = visible ? 'visible' : 'hidden'
+    if (!visible) return
+
+    const { radius, half, scale } = lensRef.current
     const node = (name) => filter.querySelector(`[data-node="${name}"]`)
-    const setAll = (element, values) => Object.entries(values).forEach(([key, value]) => element.setAttribute(key, value))
 
-    const left = m.x - size / 2
-    const top = m.y - size / 2
-    const wobble = radius * WOBBLE
-    // Riquadro della palla: i calcoli pesanti si fanno solo qui, fuori resta il testo com'è
-    const box = { x: left - wobble, y: top - wobble, width: size + wobble * 2, height: size + wobble * 2 }
+    // Lente a pixel interi, immagine del testo esattamente sopra l'originale
+    const left = Math.round(m.x - half)
+    const top = Math.round(m.y - half)
+    const [textX, textY] = textOrigin()
+    glass.style.transform = `translate(${left}px, ${top}px)`
+    glass.style.backgroundPosition = `${textX - left}px ${textY - top}px`
 
-    setAll(node('map'), { x: left, y: top })
-    setAll(node('rim'), { x: left, y: top })
-    filter.querySelectorAll('[data-box]').forEach((element) => setAll(element, box))
-
-    // Il rumore che deforma il bordo si calcola in un punto che gira su un cerchio e poi si
-    // riporta sopra la palla: la forma cambia di continuo, senza scatti
+    // Il rumore che deforma il bordo scorre su un cerchio: la forma cambia di continuo,
+    // senza scatti
     const turn = ((time % WOBBLE_LOOP) / WOBBLE_LOOP) * 2 * Math.PI
-    const driftX = Math.cos(turn) * radius * WOBBLE_DRIFT
-    const driftY = Math.sin(turn) * radius * WOBBLE_DRIFT
-    setAll(node('noise'), { ...box, x: box.x + driftX, y: box.y + driftY })
-    setAll(node('noise-back'), { dx: -driftX, dy: -driftY })
-    node('map-wobble').setAttribute('scale', wobble)
-    node('rim-wobble').setAttribute('scale', wobble)
+    node('noise').setAttribute('dx', -Math.cos(turn) * radius * WOBBLE_DRIFT)
+    node('noise').setAttribute('dy', -Math.sin(turn) * radius * WOBBLE_DRIFT)
 
     CHANNELS.forEach(({ name, shift }) =>
       node(`${name}-moved`).setAttribute('scale', m.strength * scale * (1 + shift * ABERRATION)),
     )
-    node('edge').setAttribute('values', maskFromRed(m.strength))
-    node('shine').setAttribute('values', maskFromGreen(m.strength))
-
-    // A palla spenta niente filtro: il testo resta identico all'originale
-    stageRef.current.style.filter = m.strength > 0.001 ? `url(#${id})` : ''
+    node('ball').setAttribute('values', maskFromAlpha(m.strength))
+    node('edge').setAttribute('values', maskFromGrey(m.strength))
+    node('shine').setAttribute('values', maskFromAlpha(m.strength))
   }
 
   function tick(time) {
@@ -179,6 +205,13 @@ export default function GlassLens({ children }) {
     return [event.clientX - rect.left, event.clientY - rect.top]
   }
 
+  // Angolo in alto a sinistra della scritta, dentro il riquadro
+  function textOrigin() {
+    const stage = stageRef.current.getBoundingClientRect()
+    const text = textRef.current.getBoundingClientRect()
+    return [text.left - stage.left, text.top - stage.top]
+  }
+
   // Inizio, fine e altezza a metà della scritta, dentro il riquadro
   function textLine() {
     const stage = stageRef.current.getBoundingClientRect()
@@ -193,11 +226,7 @@ export default function GlassLens({ children }) {
   }
 
   return (
-    <span
-      ref={stageRef}
-      className={lens ? 'glass-lens glass-lens--ready' : 'glass-lens'}
-      style={lens ? { '--glass-lens-padding': `${stagePadding(lens.radius)}px` } : undefined}
-    >
+    <span ref={stageRef} className={lens ? 'glass-lens glass-lens--ready' : 'glass-lens'}>
       <span
         ref={textRef}
         className="glass-lens__text"
@@ -208,8 +237,24 @@ export default function GlassLens({ children }) {
         {children}
       </span>
 
+      {lens && textImage && (
+        <span
+          ref={glassRef}
+          className="glass-lens__glass"
+          aria-hidden="true"
+          style={{
+            width: lens.half * 2,
+            height: lens.half * 2,
+            filter: `url(#${lens.id})`,
+            backgroundImage: `url(${textImage.url})`,
+            backgroundSize: `${textImage.width}px ${textImage.height}px`,
+          }}
+        />
+      )}
+
       {lens && (
         <svg className="glass-lens__filter" aria-hidden="true" focusable="false">
+          {/* Nessun passaggio ha x/y/width/height: ognuno copre tutta la lente (vedi sopra) */}
           <filter
             ref={filterRef}
             id={lens.id}
@@ -220,51 +265,71 @@ export default function GlassLens({ children }) {
             primitiveUnits="userSpaceOnUse"
             colorInterpolationFilters="sRGB"
           >
-            {/* Rumore che rende il bordo irregolare e lo fa ondeggiare */}
-            <feTurbulence data-node="noise" type="fractalNoise" baseFrequency={1 / lens.radius} numOctaves="1" seed="4" result="noise-moved" />
-            <feOffset data-node="noise-back" data-box in="noise-moved" result="noise" />
+            {/* Testo della lente: forma delle lettere dall'immagine di sfondo, nei colori della
+                pagina (cambiano col tema chiaro/scuro) */}
+            <feFlood className="glass-lens__paper" result="paper" />
+            <feFlood className="glass-lens__ink" result="ink" />
+            <feComposite in="ink" in2="SourceAlpha" operator="in" result="letters" />
+            <feComposite in="letters" in2="paper" operator="over" result="text" />
 
-            {/* Mappa della palla deformata dal rumore, ferma (grigio) fuori dalla palla */}
-            <feFlood data-box floodColor="rgb(128 128 128)" result="still" />
-            <feImage data-node="map" href={lens.map} width={lens.size} height={lens.size} result="map-raw" />
-            <feDisplacementMap data-node="map-wobble" data-box in="map-raw" in2="noise" xChannelSelector="R" yChannelSelector="G" result="map-wobbly" />
+            {/* Rumore che rende il bordo irregolare e lo fa ondeggiare */}
+            <feTurbulence type="fractalNoise" baseFrequency={1 / lens.radius} numOctaves="1" seed="4" result="noise-still" />
+            <feOffset data-node="noise" in="noise-still" result="noise" />
+
+            {/* Mappa della palla deformata dal rumore, ferma (grigio) fuori dalla palla.
+                Le immagini sono grandi quanto la lente e la riempiono esattamente. */}
+            <feFlood floodColor="rgb(128 128 128)" result="still" />
+            <feImage href={lens.map} result="map-raw" />
+            <feDisplacementMap in="map-raw" in2="noise" scale={lens.radius * WOBBLE} xChannelSelector="R" yChannelSelector="G" result="map-wobbly" />
             {/* Chrome deforma la mappa "a pixel": la si ammorbidisce un poco, se no le lettere
                 hanno i bordi granulosi. Si ammorbidisce la mappa, non il testo (che resta nitido). */}
-            <feGaussianBlur data-box in="map-wobbly" stdDeviation="1.5" result="map-smooth" />
-            <feComposite data-box in="map-smooth" in2="still" operator="over" result="map" />
+            <feGaussianBlur in="map-wobbly" stdDeviation="1.5" result="map-smooth" />
+            <feComposite in="map-smooth" in2="still" operator="over" result="map" />
 
             {/* Testo visto attraverso la palla: rosso, verde e blu spostati un po' diversamente */}
             {CHANNELS.flatMap(({ name, matrix }) => [
               <feDisplacementMap
                 key={`${name}-moved`}
                 data-node={`${name}-moved`}
-                data-box
-                in="SourceGraphic"
+                in="text"
                 in2="map"
                 scale="0"
                 xChannelSelector="R"
                 yChannelSelector="G"
                 result={`${name}-moved`}
               />,
-              <feColorMatrix key={name} data-box in={`${name}-moved`} type="matrix" values={matrix} result={name} />,
+              <feColorMatrix key={name} in={`${name}-moved`} type="matrix" values={matrix} result={name} />,
             ])}
-            <feBlend data-box in="r" in2="g" mode="screen" result="rg" />
-            <feBlend data-box in="rg" in2="b" mode="screen" result="glass" />
+            <feBlend in="r" in2="g" mode="screen" result="rg" />
+            <feBlend in="rg" in2="b" mode="screen" result="glass" />
 
-            {/* Bordo visibile, deformato dallo stesso rumore: linea sottile e riflesso */}
-            <feImage data-node="rim" href={lens.rim} width={lens.size} height={lens.size} result="rim-raw" />
-            <feDisplacementMap data-node="rim-wobble" data-box in="rim-raw" in2="noise" xChannelSelector="R" yChannelSelector="G" result="rim" />
-            <feColorMatrix data-node="edge" data-box in="rim" type="matrix" values={maskFromRed(0)} result="edge-mask" />
-            <feFlood data-box className="glass-lens__edge" result="edge-color" />
-            <feComposite data-box in="edge-color" in2="edge-mask" operator="in" result="edge" />
-            <feColorMatrix data-node="shine" data-box in="rim" type="matrix" values={maskFromGreen(0)} result="shine-mask" />
-            <feFlood data-box className="glass-lens__shine" result="shine-color" />
-            <feComposite data-box in="shine-color" in2="shine-mask" operator="in" result="shine" />
+            {/* Contorno: linea ricavata dal bordo della mappa deformata, così è liscia e segue
+                esattamente la palla (una linea disegnata e poi deformata dal rumore si sfilaccia).
+                L'immagine rim dice solo quanto è marcata da che lato: dipende solo dalla
+                direzione, quindi non serve deformarla. */}
+            <feImage href={lens.rim} result="rim" />
+            <feGaussianBlur in="map-wobbly" stdDeviation={EDGE_SOFTNESS} result="edge-soft" />
+            <feComponentTransfer in="edge-soft" result="contour-line">
+              <feFuncA type="table" tableValues={CONTOUR_TABLE} />
+            </feComponentTransfer>
+            <feColorMatrix data-node="edge" in="rim" type="matrix" values={maskFromGrey(0)} result="contour-strength" />
+            <feComposite in="contour-line" in2="contour-strength" operator="in" result="edge-mask" />
+            <feFlood className="glass-lens__edge" result="edge-color" />
+            <feComposite in="edge-color" in2="edge-mask" operator="in" result="edge" />
 
-            {/* Testo normale ovunque, la palla sopra */}
+            {/* Riflesso, deformato dallo stesso rumore della palla */}
+            <feImage href={lens.shine} result="shine-raw" />
+            <feDisplacementMap in="shine-raw" in2="noise" scale={lens.radius * WOBBLE} xChannelSelector="R" yChannelSelector="G" result="shine-wobbly" />
+            <feColorMatrix data-node="shine" in="shine-wobbly" type="matrix" values={maskFromAlpha(0)} result="shine-mask" />
+            <feFlood className="glass-lens__shine" result="shine-color" />
+            <feComposite in="shine-color" in2="shine-mask" operator="in" result="shine" />
+
+            {/* Solo la palla: fuori è trasparente e si vede la scritta vera, quindi il quadrato
+                della lente non compare mai */}
+            <feColorMatrix data-node="ball" in="map-smooth" type="matrix" values={maskFromAlpha(0)} result="ball-mask" />
+            <feComposite in="glass" in2="ball-mask" operator="in" result="ball" />
             <feMerge>
-              <feMergeNode in="SourceGraphic" />
-              <feMergeNode in="glass" />
+              <feMergeNode in="ball" />
               <feMergeNode in="edge" />
               <feMergeNode in="shine" />
             </feMerge>

@@ -9,10 +9,10 @@ export default function RecentWorks() {
   const { status, works } = useRecentWorks()
 
   return (
-    <Section id="lavori-recenti" tone="alt" className="recent-works" aria-labelledby="lavori-recenti-title">
+    <Section id="lavori-recenti" centered={false} className="recent-works" aria-labelledby="lavori-recenti-title">
       <div className="container recent-works__header">
         <Reveal as="h2" id="lavori-recenti-title" className="title-section">
-          Lavori recenti
+          Highlights
         </Reveal>
       </div>
 
@@ -24,7 +24,7 @@ export default function RecentWorks() {
             key={status}
             items={works}
             getKey={(work) => work.slug}
-            label="Lavori recenti"
+            label="Highlights"
             renderItem={(work, isActive) => (
               <WorkCard work={work} variant={works.indexOf(work)} linked={isActive && status === 'ready'} />
             )}

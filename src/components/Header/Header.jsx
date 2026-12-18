@@ -67,7 +67,10 @@ export default function Header({ partner, hidden = false }) {
               <span className="header__times" aria-hidden="true">
                 ×
               </span>
-              <span className="header__logo">
+              <span
+                className="header__logo"
+                style={partner.logoHeight ? { '--partner-logo-height': `${partner.logoHeight}px` } : undefined}
+              >
                 <Logo src={partner.logo} name={partner.name} isPartner />
               </span>
             </>

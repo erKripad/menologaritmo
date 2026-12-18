@@ -1,0 +1,86 @@
+/* Blocchi uno sotto l'altro, ben distanziati, su tutta la larghezza del contenitore */
+.story {
+  display: grid;
+  width: 100%;
+  row-gap: clamp(64px, 9vw, 136px);
+}
+
+/* Testo e foto a metà ciascuno, centrati in altezza. I blocchi dispari hanno la foto a
+   sinistra. Va nel contenitore largo (.container--wide), così le foto sono grandi e il
+   testo resta largo. */
+.story__block {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-areas: 'text photo';
+  align-items: center;
+  column-gap: clamp(32px, 5vw, 72px);
+}
+
+.story__block--flipped {
+  grid-template-areas: 'photo text';
+}
+
+.story__text {
+  grid-area: text;
+}
+
+/* Il testo occupa tutta la sua colonna (senza il limite di larghezza di .lead) e non si
+   centra come nelle sezioni centrate */
+.story__text .lead {
+  max-width: none;
+  margin-inline: 0;
+}
+
+/* Parole chiave: nel colore pieno del testo e più marcate, sul resto in grigio */
+.story__keyword {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.story__photo {
+  grid-area: photo;
+  margin: 0;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-alt);
+}
+
+.story__image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Segnaposto finché non ci sono le foto: la stessa "luce di scena" dei lavori (WorkCard.css),
+   in posizioni diverse */
+.story__placeholder {
+  --light-x: 70%;
+  --light-y: 30%;
+  background:
+    radial-gradient(circle at var(--light-x) var(--light-y), #5a5a5d 0%, transparent 55%),
+    radial-gradient(circle at calc(100% - var(--light-x)) 100%, #2a2a2c 0%, transparent 50%),
+    linear-gradient(160deg, #1d1d1f, #000);
+}
+
+.story__placeholder--1 {
+  --light-x: 25%;
+  --light-y: 20%;
+}
+
+.story__placeholder--2 {
+  --light-x: 85%;
+  --light-y: 70%;
+}
+
+/* Cellulare: testo e sotto la foto, sempre in quest'ordine */
+@media (max-width: 734px) {
+  .story__block,
+  .story__block--flipped {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'text'
+      'photo';
+    row-gap: 28px;
+  }
+}

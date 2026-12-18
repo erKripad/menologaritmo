@@ -1,14 +1,7 @@
-/* La palla sborda dal testo: il filtro lavora su un'area allargata attorno al testo
-   (padding, calcolato in GlassLens.jsx), senza spostare l'impaginazione (margin negativo).
-   Lo sfondo pieno serve alle frange colorate: separano rosso, verde e blu di ciò che c'è
-   sotto, testo E sfondo. */
+/* Riquadro di riferimento per la lente, che sborda dal testo senza spostare l'impaginazione */
 .glass-lens {
-  --glass-lens-padding: 0px;
+  position: relative;
   display: block;
-  padding: var(--glass-lens-padding);
-  margin: calc(-1 * var(--glass-lens-padding));
-  background: var(--color-bg);
-  transition: background-color 300ms;
 }
 
 .glass-lens__text {
@@ -20,17 +13,38 @@
   cursor: none;
 }
 
+/* Lente: quadrato che si sposta sopra la scritta (posizione impostata in GlassLens.jsx).
+   Non contiene elementi: il testo è un'immagine di sfondo (vedi GlassLens.jsx). Il filtro
+   ne tiene solo la forma delle lettere e mostra solo la palla; il resto è trasparente. */
+.glass-lens__glass {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: none;
+  background-repeat: no-repeat;
+}
+
 .glass-lens__filter {
   position: absolute;
   width: 0;
   height: 0;
 }
 
-/* Bordo della palla: linea sottile nel colore del testo (scura sul chiaro, chiara sullo
+/* Colori del testo dentro la palla: sfondo della pagina e colore della scritta */
+.glass-lens__paper {
+  flood-color: var(--color-bg);
+}
+
+.glass-lens__ink {
+  flood-color: currentColor;
+}
+
+/* Bordo della palla: contorno sottile nel colore del testo (scuro sul chiaro, chiaro sullo
    scuro) e riflesso di luce bianco */
 .glass-lens__edge {
   flood-color: var(--color-text);
-  flood-opacity: 0.6;
+  flood-opacity: 0.9;
 }
 
 .glass-lens__shine {

@@ -82,9 +82,10 @@
   width: auto;
 }
 
-/* I loghi partner hanno lettere più alte e pesanti: un po' più bassi per bilanciarli */
+/* I loghi partner hanno lettere più alte e pesanti: un po' più bassi per bilanciarli.
+   Un partner può chiedere un'altra altezza (logoHeight in Layout.jsx). */
 .header__logo-image--partner {
-  height: 20px;
+  height: var(--partner-logo-height, 20px);
 }
 
 .header__times {
@@ -122,6 +123,6 @@
   }
 
   .header__logo-image--partner {
-    height: 16px;
+    height: calc(var(--partner-logo-height, 20px) * 0.8);
   }
 }

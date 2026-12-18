@@ -1,21 +1,3 @@
-.about__lead {
-  margin-top: 24px;
-}
-
-.about__actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 16px;
-  margin-top: 40px;
-}
-
-/* Cellulare: bottoni uno sotto l'altro, a tutta larghezza */
-@media (max-width: 734px) {
-  .about__actions {
-    flex-direction: column;
-    align-items: stretch;
-    max-width: 320px;
-    margin-inline: auto;
-  }
+.about__story {
+  margin-top: clamp(48px, 7vw, 96px);
 }

@@ -5,9 +5,12 @@ import Footer from '../Footer/Footer.jsx'
 import logos from '../../config/logos.js'
 import './Layout.css'
 
-// Pagine in cui l'header mostra la collaborazione con un partner
+// Pagine in cui l'header mostra la collaborazione con un partner.
+// logoHeight: altezza del logo partner in px sul computer (20 se manca; sul cellulare 4/5).
+// Il logo di Addetti ai lavori è su tre righe: alto come gli altri non si leggerebbe.
 const HEADER_PARTNERS = {
   '/radici': { name: 'Radici', logo: logos.radici },
+  '/addetti-ai-lavori': { name: 'Addetti ai lavori', logo: logos.addettiAiLavori, logoHeight: 32 },
 }
 
 export default function Layout() {

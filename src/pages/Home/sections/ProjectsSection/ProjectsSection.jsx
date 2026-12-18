@@ -29,7 +29,7 @@ export default function ProjectsSection({ projects }) {
   const [first, second] = projects
 
   return (
-    <Section id="progetti" tone="alt" className="projects" aria-label="Progetti">
+    <Section id="progetti" className="projects" aria-label="Progetti">
       <div className="projects__row">
         <ProjectLogo {...first} delay={0} />
         <Reveal className="projects__divider" delay={150} aria-hidden="true" />
