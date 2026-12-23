@@ -25,7 +25,6 @@
         --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', Helvetica, Arial, sans-serif;
         --text-hero: clamp(3rem, 1.6rem + 6.4vw, 6.5rem);
         --text-lead: clamp(1.125rem, 1rem + 0.6vw, 1.625rem);
-        --text-eyebrow: clamp(0.8125rem, 0.78rem + 0.2vw, 0.9375rem);
         --header-height: 56px;
         --gutter: clamp(16px, 5vw, 48px);
         --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -149,16 +148,7 @@
         position: relative;
       }
 
-      .eyebrow {
-        font-size: var(--text-eyebrow);
-        font-weight: 600;
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
-        color: var(--color-text-muted);
-      }
-
       .title {
-        margin-top: 12px;
         font-size: var(--text-hero);
         font-weight: 700;
         letter-spacing: -0.02em;
@@ -292,13 +282,12 @@
       </svg>
 
       <div class="content">
-        <p class="eyebrow reveal">Errore di connessione</p>
-        <h1 class="title reveal" style="--delay: 100ms">Server non raggiungibile.</h1>
-        <p class="lead reveal" style="--delay: 250ms">
-          Al momento non riusciamo a contattare il sito. Controlla la connessione e riprova tra qualche istante.
+        <h1 class="title reveal">Server non raggiungibile.</h1>
+        <p class="lead reveal" style="--delay: 150ms">
+          Al momento non riusciamo a contattare il sito. Controlla la connessione e ricarica la pagina.
         </p>
-        <div class="actions reveal" style="--delay: 400ms">
-          <button type="button" class="button button--primary" onclick="location.reload()">Riprova</button>
+        <div class="actions reveal" style="--delay: 300ms">
+          <button type="button" class="button button--primary" onclick="location.reload()">Ricarica la pagina</button>
           <a class="button button--secondary" href="/">Torna alla home</a>
         </div>
       </div>

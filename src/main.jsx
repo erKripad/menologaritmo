@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
 import './styles/global.css'
 import App from './App.jsx'
+import { loadRootsVideo } from './pages/Radici/components/RootsIntro/rootsVideo.js'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
@@ -11,6 +12,9 @@ createRoot(document.getElementById('root')).render(
     </BrowserRouter>
   </StrictMode>,
 )
+
+// Animazione di Radici scaricata subito, così entrando nella pagina parte senza attese
+loadRootsVideo()
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {

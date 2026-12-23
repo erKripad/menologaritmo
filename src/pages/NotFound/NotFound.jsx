@@ -7,7 +7,6 @@ export default function NotFound() {
       <title>Pagina non trovata · menologaritmo</title>
       <meta name="robots" content="noindex" />
       <ErrorPage
-        code="Errore 404"
         title="Pagina non trovata."
         message="La pagina che cerchi non esiste o è stata spostata."
       >

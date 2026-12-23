@@ -1,5 +1,21 @@
 .radici {
-  padding-block: clamp(48px, 8vw, 120px);
+  padding-block: 0 clamp(48px, 8vw, 120px);
+}
+
+/* Primo schermo: link, animazione e "Coming soon". La descrizione si trova scorrendo. */
+.radici__opening {
+  display: flex;
+  flex-direction: column;
+  height: calc(100svh - var(--header-height));
+  min-height: 420px;
+  padding-block: clamp(20px, 3vw, 40px) clamp(24px, 5vh, 56px);
+  margin-bottom: clamp(32px, 5vw, 64px);
+}
+
+/* Link per tornare alla home, a sinistra */
+.radici__back {
+  margin-bottom: clamp(12px, 2vw, 24px);
+  text-align: left;
 }
 
 .radici__content {

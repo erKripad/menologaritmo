@@ -31,12 +31,6 @@
   margin-inline: 0;
 }
 
-/* Parole chiave: nel colore pieno del testo e più marcate, sul resto in grigio */
-.story__keyword {
-  color: var(--color-text);
-  font-weight: 600;
-}
-
 .story__photo {
   grid-area: photo;
   margin: 0;

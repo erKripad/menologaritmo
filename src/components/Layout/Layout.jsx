@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { Outlet, useLocation } from 'react-router'
 import Header from '../Header/Header.jsx'
 import Footer from '../Footer/Footer.jsx'
+import OfflineError from '../OfflineError/OfflineError.jsx'
+import useOnline from '../../hooks/useOnline.js'
 import logos from '../../config/logos.js'
 import './Layout.css'
 
@@ -15,6 +17,7 @@ const HEADER_PARTNERS = {
 
 export default function Layout() {
   const { pathname, state } = useLocation()
+  const online = useOnline()
   const scrollTarget = state?.scrollTo
   // Una pagina può nascondere l'header (es. l'apertura della home): vedi useHideHeaderWhileVisible
   const [headerHidden, setHeaderHidden] = useState(false)
@@ -31,10 +34,11 @@ export default function Layout() {
   return (
     <div className="layout">
       <Header partner={HEADER_PARTNERS[pathname]} hidden={headerHidden} />
-      <main className="layout__main">
+      <main className="layout__main" inert={!online}>
         <Outlet context={outletContext} />
       </main>
       <Footer />
+      {!online && <OfflineError />}
     </div>
   )
 }
