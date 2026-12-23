@@ -1,0 +1,25 @@
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 4px 0;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  color: var(--color-text);
+}
+
+.back-link::before {
+  content: '‹';
+  font-size: 1.2em;
+  line-height: 1;
+  transition: transform 300ms var(--ease-out);
+}
+
+.back-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.back-link:hover::before {
+  transform: translateX(-4px);
+}

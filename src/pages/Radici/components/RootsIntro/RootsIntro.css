@@ -1,0 +1,53 @@
+/* Il video prende l'altezza che resta; lo spazio della scritta c'è già dall'inizio, così
+   quando compare il disegno non si sposta */
+.roots-intro {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(20px, 4vh, 40px);
+  min-height: 0;
+}
+
+/* Contiene il <video> di rootsVideo.js, senza contare nell'impaginazione */
+.roots-intro__frame {
+  display: contents;
+}
+
+/* Il contrasto porta il fondo del video a bianco puro, uguale a quello della pagina */
+.roots-intro__video {
+  display: block;
+  flex: 0 1 auto;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  object-fit: contain;
+  pointer-events: none;
+  filter: contrast(1.1);
+}
+
+@media (prefers-color-scheme: dark) {
+  .roots-intro__video {
+    filter: contrast(1.1) invert(1);
+  }
+}
+
+.roots-intro__soon {
+  flex: none;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 1000ms var(--ease-out),
+    transform 1000ms var(--ease-out);
+}
+
+.roots-intro__soon--visible {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+}
