@@ -1,14 +1,24 @@
-/* Blocchi uno sotto l'altro, ben distanziati, su tutta la larghezza del contenitore */
+/* Su tutta la larghezza del contenitore */
 .story {
-  display: grid;
   width: 100%;
-  row-gap: clamp(64px, 9vw, 136px);
 }
 
-/* Testo e foto a metà ciascuno, centrati in altezza. I blocchi dispari hanno la foto a
-   sinistra. Va nel contenitore largo (.container--wide), così le foto sono grandi e il
+/* Senza foto i blocchi formano un testo unico: tra l'uno e l'altro lo stesso spazio che c'è tra
+   i paragrafi (.prose) */
+.story__block + .story__block {
+  margin-top: var(--text-lead);
+}
+
+/* Vicino a una foto i blocchi sono ben distanziati */
+.story__block--photo + .story__block,
+.story__block + .story__block--photo {
+  margin-top: clamp(64px, 9vw, 136px);
+}
+
+/* Con la foto: testo e foto a metà ciascuno, centrati in altezza. I blocchi dispari hanno la
+   foto a sinistra. Va nel contenitore largo (.container--wide), così le foto sono grandi e il
    testo resta largo. */
-.story__block {
+.story__block--photo {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-areas: 'text photo';
@@ -24,7 +34,7 @@
   grid-area: text;
 }
 
-/* Il testo occupa tutta la sua colonna (senza il limite di larghezza di .lead) e non si
+/* Il testo occupa tutto il suo blocco (senza il limite di larghezza di .lead) e non si
    centra come nelle sezioni centrate */
 .story__text .lead {
   max-width: none;
@@ -46,30 +56,9 @@
   object-fit: cover;
 }
 
-/* Segnaposto finché non ci sono le foto: la stessa "luce di scena" dei lavori (WorkCard.css),
-   in posizioni diverse */
-.story__placeholder {
-  --light-x: 70%;
-  --light-y: 30%;
-  background:
-    radial-gradient(circle at var(--light-x) var(--light-y), #5a5a5d 0%, transparent 55%),
-    radial-gradient(circle at calc(100% - var(--light-x)) 100%, #2a2a2c 0%, transparent 50%),
-    linear-gradient(160deg, #1d1d1f, #000);
-}
-
-.story__placeholder--1 {
-  --light-x: 25%;
-  --light-y: 20%;
-}
-
-.story__placeholder--2 {
-  --light-x: 85%;
-  --light-y: 70%;
-}
-
 /* Cellulare: testo e sotto la foto, sempre in quest'ordine */
 @media (max-width: 734px) {
-  .story__block,
+  .story__block--photo,
   .story__block--flipped {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:

@@ -1,6 +1,7 @@
 /* Il video prende l'altezza che resta; lo spazio della scritta c'è già dall'inizio, così
    quando compare il disegno non si sposta */
 .roots-intro {
+  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -50,4 +51,14 @@
   visibility: visible;
   opacity: 1;
   transform: none;
+}
+
+/* Firma dell'animazione, piccola come il testo del footer e allineata al link "Torna alla home" */
+.roots-intro__credit {
+  position: absolute;
+  inset: auto 0 0;
+  font-size: 0.75rem;
+  text-align: left;
+  color: var(--color-text-muted);
+  pointer-events: none;
 }

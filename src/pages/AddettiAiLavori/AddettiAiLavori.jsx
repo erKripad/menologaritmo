@@ -4,11 +4,10 @@ import BackLink from '../../components/BackLink/BackLink.jsx'
 import StoryBlocks from '../../components/StoryBlocks/StoryBlocks.jsx'
 import './AddettiAiLavori.css'
 
-// Bio del format: un blocco per argomento, ognuno con lo spazio per una foto (a lati alterni),
-// e in ogni blocco una frase per paragrafo.
+// Bio del format: un blocco per argomento e in ogni blocco una frase per paragrafo.
 // Per mettere una foto: copiarla in src/assets/addetti-ai-lavori, importarla qui e scriverla
-// in photo, con una breve descrizione in alt (vedi StoryBlocks.jsx). Senza foto resta un
-// segnaposto.
+// in photo, con una breve descrizione in alt (vedi StoryBlocks.jsx). Senza foto c'è
+// solo il testo.
 const BIO = [
   {
     text: [

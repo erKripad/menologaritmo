@@ -47,6 +47,7 @@ export default function RootsIntro() {
     <div className="roots-intro">
       <div ref={frameRef} className="roots-intro__frame" />
       <p className={`title-section roots-intro__soon${done ? ' roots-intro__soon--visible' : ''}`}>Coming soon</p>
+      <p className="container container--wide roots-intro__credit">animation by Alex Longo</p>
     </div>
   )
 }
